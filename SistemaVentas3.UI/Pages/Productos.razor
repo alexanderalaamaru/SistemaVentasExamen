@@ -1,0 +1,146 @@
+﻿@page "/productos"
+@using SistemaVentas3.DTOs
+@inject HttpClient Http
+
+<h3>Productos</h3>
+
+@if (productos == null)
+{
+    <p><em>Cargando...</em></p>
+}
+else
+{
+    <button class="btn btn-primary mb-3" @onclick="NuevoProducto">Nuevo Producto</button>
+
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Precio</th>
+                <th>Stock</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in productos)
+            {
+                <tr>
+                    <td>@p.Nombre</td>
+                    <td>@p.Precio</td>
+                    <td>@p.Stock</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning me-1" @onclick="() => EditarProducto(p.Id)">Editar</button>
+                        <button class="btn btn-sm btn-danger" @onclick="() => EliminarProducto(p.Id)">Eliminar</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (productoEdit != null)
+{
+    <h5>@(productoEdit.Id == 0 ? "Nuevo Producto" : "Editar Producto")</h5>
+    <EditForm Model="productoEdit" OnValidSubmit="GuardarProducto">
+        <div class="mb-3">
+            <label>Nombre:</label>
+            <input class="form-control" @bind="productoEdit.Nombre" />
+        </div>
+        <div class="mb-3">
+            <label>Precio:</label>
+            <input type="number" class="form-control" @bind="productoEdit.Precio" min="0" step="0.01" />
+        </div>
+        <div class="mb-3">
+            <label>Stock:</label>
+            <input type="number" class="form-control" @bind="productoEdit.Stock" min="0" />
+        </div>
+        <button type="submit" class="btn btn-success">Guardar</button>
+        <button type="button" class="btn btn-secondary ms-2" @onclick="CancelarEdicion">Cancelar</button>
+    </EditForm>
+}
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="alert alert-info mt-2">@mensaje</div>
+}
+
+@code {
+    private List<ProductoDTO> productos;
+    private ProductoDTO productoEdit;
+    private string mensaje;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarProductos();
+    }
+
+    private async Task CargarProductos()
+    {
+        productos = await Http.GetFromJsonAsync<List<ProductoDTO>>("api/productos");
+    }
+
+    private void NuevoProducto()
+    {
+        productoEdit = new ProductoDTO(); // Id = 0 indica creación
+        mensaje = string.Empty;
+    }
+
+    private async Task EditarProducto(int id)
+    {
+        productoEdit = await Http.GetFromJsonAsync<ProductoDTO>($"api/productos/{id}");
+        mensaje = string.Empty;
+    }
+
+    private void CancelarEdicion()
+    {
+        productoEdit = null;
+        mensaje = string.Empty;
+    }
+
+    private async Task GuardarProducto()
+    {
+        if (productoEdit.Id == 0)
+        {
+            // Crear
+            var response = await Http.PostAsJsonAsync("api/productos", productoEdit);
+            if (response.IsSuccessStatusCode)
+            {
+                mensaje = "Producto creado correctamente";
+            }
+            else
+            {
+                mensaje = $"Error: {await response.Content.ReadAsStringAsync()}";
+            }
+        }
+        else
+        {
+            // Modificar
+            var response = await Http.PutAsJsonAsync($"api/productos/{productoEdit.Id}", productoEdit);
+            if (response.IsSuccessStatusCode)
+            {
+                mensaje = "Producto actualizado correctamente";
+            }
+            else
+            {
+                mensaje = $"Error: {await response.Content.ReadAsStringAsync()}";
+            }
+        }
+
+        productoEdit = null;
+        await CargarProductos();
+    }
+
+    private async Task EliminarProducto(int id)
+    {
+        var response = await Http.DeleteAsync($"api/productos/{id}");
+        if (response.IsSuccessStatusCode)
+        {
+            mensaje = "Producto eliminado correctamente";
+            await CargarProductos();
+        }
+        else
+        {
+            mensaje = $"Error: {await response.Content.ReadAsStringAsync()}";
+        }
+    }
+}

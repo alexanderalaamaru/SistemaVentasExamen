@@ -1,0 +1,194 @@
+﻿@page "/proveedores"
+@using SistemaVentas3.DTOs
+@inject HttpClient Http
+
+<h3>Proveedores</h3>
+
+@if (proveedores == null)
+{
+    <p><em>Cargando...</em></p>
+}
+else
+{
+    <button class="btn btn-primary mb-3" @onclick="NuevoProveedor">
+        Nuevo Proveedor
+    </button>
+
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Razón Social</th>
+                <th>NIT</th>
+                <th>Email</th>
+                <th>Teléfono</th>
+                <th>Dirección</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in proveedores)
+            {
+                <tr>
+                    <td>@p.Nombre</td>
+                    <td>@p.RazonSocial</td>
+                    <td>@p.NIT</td>
+                    <td>@p.Email</td>
+                    <td>@p.Telefono</td>
+                    <td>@p.Direccion</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning me-1"
+                                @onclick="() => EditarProveedor(p.Id)">
+                            Editar
+                        </button>
+                        <button class="btn btn-sm btn-danger"
+                                @onclick="() => EliminarProveedor(p.Id)">
+                            Eliminar
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (proveedorEdit != null)
+{
+    <h5>@(proveedorId == 0 ? "Nuevo Proveedor" : "Editar Proveedor")</h5>
+
+    <EditForm Model="proveedorEdit" OnValidSubmit="GuardarProveedor">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label>Nombre</label>
+            <InputText class="form-control" @bind-Value="proveedorEdit.Nombre" />
+        </div>
+
+        <div class="mb-3">
+            <label>Razón Social</label>
+            <InputText class="form-control" @bind-Value="proveedorEdit.RazonSocial" />
+        </div>
+
+        <div class="mb-3">
+            <label>NIT</label>
+            <InputText class="form-control" @bind-Value="proveedorEdit.NIT" />
+        </div>
+
+        <div class="mb-3">
+            <label>Email</label>
+            <InputText class="form-control" @bind-Value="proveedorEdit.Email" />
+        </div>
+
+        <div class="mb-3">
+            <label>Teléfono</label>
+            <InputText class="form-control" @bind-Value="proveedorEdit.Telefono" />
+        </div>
+
+        <div class="mb-3">
+            <label>Dirección</label>
+            <InputText class="form-control" @bind-Value="proveedorEdit.Direccion" />
+        </div>
+
+        <button type="submit" class="btn btn-success">Guardar</button>
+        <button type="button" class="btn btn-secondary ms-2"
+                @onclick="CancelarEdicion">
+            Cancelar
+        </button>
+    </EditForm>
+}
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="alert alert-info mt-2">@mensaje</div>
+}
+
+@code {
+    private List<ProveedorDTO> proveedores;
+    private ProveedorCreateUpdateDTO proveedorEdit;
+    private int proveedorId;
+    private string mensaje;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarProveedores();
+    }
+
+    private async Task CargarProveedores()
+    {
+        proveedores = await Http.GetFromJsonAsync<List<ProveedorDTO>>("api/proveedores");
+    }
+
+    private void NuevoProveedor()
+    {
+        proveedorEdit = new ProveedorCreateUpdateDTO();
+        proveedorId = 0;
+        mensaje = string.Empty;
+    }
+
+    private async Task EditarProveedor(int id)
+    {
+        var proveedor = await Http.GetFromJsonAsync<ProveedorDTO>($"api/proveedores/{id}");
+
+        proveedorEdit = new ProveedorCreateUpdateDTO
+        {
+            Nombre = proveedor.Nombre,
+            RazonSocial = proveedor.RazonSocial,
+            NIT = proveedor.NIT,
+            Email = proveedor.Email,
+            Telefono = proveedor.Telefono,
+            Direccion = proveedor.Direccion
+        };
+
+        proveedorId = id;
+        mensaje = string.Empty;
+    }
+
+    private void CancelarEdicion()
+    {
+        proveedorEdit = null;
+        proveedorId = 0;
+        mensaje = string.Empty;
+    }
+
+    private async Task GuardarProveedor()
+    {
+        HttpResponseMessage response;
+
+        if (proveedorId == 0)
+        {
+            response = await Http.PostAsJsonAsync("api/proveedores", proveedorEdit);
+        }
+        else
+        {
+            response = await Http.PutAsJsonAsync($"api/proveedores/{proveedorId}", proveedorEdit);
+        }
+
+        if (response.IsSuccessStatusCode)
+        {
+            mensaje = "Proveedor guardado correctamente";
+            proveedorEdit = null;
+            proveedorId = 0;
+            await CargarProveedores();
+        }
+        else
+        {
+            mensaje = await response.Content.ReadAsStringAsync();
+        }
+    }
+
+    private async Task EliminarProveedor(int id)
+    {
+        var response = await Http.DeleteAsync($"api/proveedores/{id}");
+
+        if (response.IsSuccessStatusCode)
+        {
+            mensaje = "Proveedor eliminado correctamente";
+            await CargarProveedores();
+        }
+        else
+        {
+            mensaje = await response.Content.ReadAsStringAsync();
+        }
+    }
+}

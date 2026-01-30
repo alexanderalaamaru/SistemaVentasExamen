@@ -1,0 +1,6 @@
+@SistemaVentas3_HostAddress = http://localhost:5221
+
+GET {{SistemaVentas3_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

@@ -1,0 +1,15 @@
+[
+  {
+    "Name": "Nuevo perfil",
+    "Projects": [
+      {
+        "Path": "SistemaVentas3\\SistemaVentas3.csproj",
+        "Action": "Start"
+      },
+      {
+        "Path": "SistemaVentas3.UI\\SistemaVentas3.UI.csproj",
+        "Action": "Start"
+      }
+    ]
+  }
+]

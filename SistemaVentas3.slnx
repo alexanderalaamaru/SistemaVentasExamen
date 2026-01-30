@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="SistemaVentas3.UI/SistemaVentas3.UI.csproj" Id="20dd5f0e-e30b-4d67-866d-efc568e5bbdc" />
+  <Project Path="SistemaVentas3/SistemaVentas3.csproj" />
+</Solution>

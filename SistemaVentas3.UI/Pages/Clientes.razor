@@ -1,0 +1,195 @@
+﻿@page "/clientes"
+@using SistemaVentas3.DTOs
+@inject HttpClient Http
+
+<h3>Clientes</h3>
+
+@if (clientes == null)
+{
+    <p><em>Cargando...</em></p>
+}
+else
+{
+    <button class="btn btn-primary mb-3" @onclick="NuevoCliente">
+        Nuevo Cliente
+    </button>
+
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>Nombre</th>
+                <th>Apellido</th>
+                <th>CI</th>
+                <th>Email</th>
+                <th>Teléfono</th>
+                <th>Dirección</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var c in clientes)
+            {
+                <tr>
+                    <td>@c.Nombre</td>
+                    <td>@c.Apellido</td>
+                    <td>@c.DocumentoIdentidad</td>
+                    <td>@c.Email</td>
+                    <td>@c.Telefono</td>
+                    <td>@c.Direccion</td>
+                    <td>
+                        <button class="btn btn-sm btn-warning me-1"
+                                @onclick="() => EditarCliente(c.Id)">
+                            Editar
+                        </button>
+                        <button class="btn btn-sm btn-danger"
+                                @onclick="() => EliminarCliente(c.Id)">
+                            Eliminar
+                        </button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@if (clienteEdit != null)
+{
+    <h5>@(clienteId == 0 ? "Nuevo Cliente" : "Editar Cliente")</h5>
+
+    <EditForm Model="clienteEdit" OnValidSubmit="GuardarCliente">
+        <DataAnnotationsValidator />
+        <ValidationSummary />
+
+        <div class="mb-3">
+            <label>Nombre</label>
+            <InputText class="form-control" @bind-Value="clienteEdit.Nombre" />
+        </div>
+
+        <div class="mb-3">
+            <label>Apellido</label>
+            <InputText class="form-control" @bind-Value="clienteEdit.Apellido" />
+        </div>
+
+        <div class="mb-3">
+            <label>Documento de Identidad</label>
+            <InputText class="form-control" @bind-Value="clienteEdit.DocumentoIdentidad" />
+        </div>
+
+        <div class="mb-3">
+            <label>Email</label>
+            <InputText class="form-control" @bind-Value="clienteEdit.Email" />
+        </div>
+
+        <div class="mb-3">
+            <label>Teléfono</label>
+            <InputText class="form-control" @bind-Value="clienteEdit.Telefono" />
+        </div>
+
+        <div class="mb-3">
+            <label>Dirección</label>
+            <InputText class="form-control" @bind-Value="clienteEdit.Direccion" />
+        </div>
+
+        <button type="submit" class="btn btn-success">Guardar</button>
+        <button type="button" class="btn btn-secondary ms-2"
+                @onclick="CancelarEdicion">
+            Cancelar
+        </button>
+    </EditForm>
+
+}
+
+@if (!string.IsNullOrEmpty(mensaje))
+{
+    <div class="alert alert-info mt-2">@mensaje</div>
+}
+
+@code {
+    private List<ClienteDTO> clientes;
+    private ClienteCreateUpdateDTO clienteEdit;
+    private int clienteId;
+    private string mensaje;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CargarClientes();
+    }
+
+    private async Task CargarClientes()
+    {
+        clientes = await Http.GetFromJsonAsync<List<ClienteDTO>>("api/clientes");
+    }
+
+    private void NuevoCliente()
+    {
+        clienteEdit = new ClienteCreateUpdateDTO();
+        clienteId = 0;
+        mensaje = string.Empty;
+    }
+
+    private async Task EditarCliente(int id)
+    {
+        var cliente = await Http.GetFromJsonAsync<ClienteDTO>($"api/clientes/{id}");
+
+        clienteEdit = new ClienteCreateUpdateDTO
+        {
+            Nombre = cliente.Nombre,
+            Apellido = cliente.Apellido,
+            DocumentoIdentidad = cliente.DocumentoIdentidad,
+            Email = cliente.Email,
+            Telefono = cliente.Telefono,
+            Direccion = cliente.Direccion
+        };
+
+        clienteId = id;
+        mensaje = string.Empty;
+    }
+
+
+    private void CancelarEdicion()
+    {
+        clienteEdit = null;
+        clienteId = 0;
+        mensaje = string.Empty;
+    }
+
+    private async Task GuardarCliente()
+    {
+        HttpResponseMessage response;
+
+        if (clienteId == 0)
+        {
+            response = await Http.PostAsJsonAsync("api/clientes", clienteEdit);
+        }
+        else
+        {
+            response = await Http.PutAsJsonAsync($"api/clientes/{clienteId}", clienteEdit);
+        }
+
+        if (response.IsSuccessStatusCode)
+        {
+            mensaje = "Cliente guardado correctamente";
+            clienteEdit = null;
+            clienteId = 0;
+            await CargarClientes();
+        }
+        else
+        {
+            mensaje = await response.Content.ReadAsStringAsync();
+        }
+    }
+
+    private async Task EliminarCliente(int id)
+    {
+        var response = await Http.DeleteAsync($"api/clientes/{id}");
+
+        if (response.IsSuccessStatusCode)
+        {
+            mensaje = "Cliente eliminado correctamente";
+            await CargarClientes();
+        }
+        else
+        {
+            mensaje = await response.Content.ReadAsStringAsync();
+        }
+    }
+}
